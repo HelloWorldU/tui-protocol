@@ -1,0 +1,217 @@
+{
+  "suite": "lines",
+  "description": "text/lines: line lists and their logical text, line-aware Extend and ReplaceSuffix, fill lines, content-validity rules, and schema rules.",
+  "cases": [
+    {
+      "id": "lines.logical-text",
+      "title": "A line list's logical text joins line texts with LF; continuation prefixes are not text and a fill line contributes its grapheme once",
+      "spec": [
+        "docs/protocol/lines-text.md#1-lines-and-logical-text",
+        "docs/protocol/lines-text.md#3-continuation-prefix",
+        "docs/protocol/lines-text.md#4-fill-line"
+      ],
+      "requires": ["text/lines"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [
+            { "spans": [{ "text": "- item" }], "continuation": [{ "text": "  " }] },
+            { "spans": [{ "text": "─", "style": { "faint": true } }], "fill": true },
+            { "spans": [{ "text": "code" }], "wrap": "char" },
+            { "spans": [] }
+          ] } } } }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "- item\n─\ncode\n", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "lines.invalid-content",
+      "title": "Line breaks in spans or prefixes, an unknown wrap, and malformed fill lines each report invalid_content",
+      "spec": ["docs/protocol/lines-text.md#7-failure-reporting"],
+      "requires": ["text/lines"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b1", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "a\nb" }] }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b2", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "a" }], "continuation": [{ "text": "\r" }] }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b3", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "a" }], "wrap": "justify" }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "4", "context_id": "$ctx", "body": { "block_id": "b4", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "-" }], "fill": false }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "5", "context_id": "$ctx", "body": { "block_id": "b5", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "--" }], "fill": true }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "6", "context_id": "$ctx", "body": { "block_id": "b6", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "-" }, { "text": "-" }], "fill": true }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "7", "context_id": "$ctx", "body": { "block_id": "b7", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "-" }], "fill": true, "wrap": "char" }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "8", "context_id": "$ctx", "body": { "block_id": "b8", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "" }] }] } } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "4", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "5", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "6", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "7", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "8", "context_id": "$ctx", "body": { "code": "invalid_content" } }
+          ]
+        },
+        { "inspect": { "context": "$ctx", "block": "b1" }, "expectBlock": null },
+        { "inspect": { "context": "$ctx", "block": "b8" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "lines.schema-violations",
+      "title": "A line with an unknown field, a line without spans, a non-string wrap, and a non-boolean fill each report invalid_message",
+      "spec": [
+        "docs/protocol/lines-text.md#7-failure-reporting",
+        "docs/protocol/lines-text.md#8-json-mapping"
+      ],
+      "requires": ["text/lines"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b1", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "a" }], "indent": 2 }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b2", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "wrap": "word" }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b3", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "a" }], "wrap": 1 }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "4", "context_id": "$ctx", "body": { "block_id": "b4", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "-" }], "fill": "yes" }] } } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "invalid_message" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_message" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "invalid_message" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "4", "context_id": "$ctx", "body": { "code": "invalid_message" } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lines.extend",
+      "title": "Extend continues the last line with the first fragment line and adds the rest; a first line declaring attributes reports invalid_content",
+      "spec": ["docs/protocol/lines-text.md#5-incremental-editing"],
+      "requires": ["text/lines"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "a" }], "continuation": [{ "text": "> " }] }] } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": [{ "spans": [{ "text": "b" }] }, { "spans": [{ "text": "c" }], "wrap": "char" }] } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "2", "fragment": [{ "spans": [{ "text": "x" }], "wrap": "word" }] } } }
+          ],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "invalid_content" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "ab\nc", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "lines.fill-line-extend",
+      "title": "Text extending a fill line reports invalid_content, while a fragment starting with an empty line adds new lines after it",
+      "spec": [
+        "docs/protocol/lines-text.md#5-incremental-editing",
+        "docs/protocol/lines-text.md#4-fill-line"
+      ],
+      "requires": ["text/lines"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "─" }], "fill": true }] } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": [{ "spans": [{ "text": "x" }] }] } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": [{ "spans": [] }, { "spans": [{ "text": "after" }] }] } } }
+          ],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_content" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "─\nafter", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "lines.replace-suffix",
+      "title": "ReplaceSuffix counts LF separators, continues the boundary line, and a boundary at a line's end removes the following lines",
+      "spec": ["docs/protocol/lines-text.md#5-incremental-editing"],
+      "requires": ["text/lines"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "one" }] }, { "spans": [{ "text": "two" }] }] } } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "retain": 6, "replacement": [{ "spans": [{ "text": "o!" }] }] } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "one\ntwo!", "lifecycle": "mutable" } },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "2", "retain": 3, "replacement": [] } } }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "one", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "lines.replace-suffix-at-fill-line-start",
+      "title": "A ReplaceSuffix boundary at the start of a fill line leaves an ordinary empty line that a later Extend may continue",
+      "spec": [
+        "docs/protocol/lines-text.md#5-incremental-editing",
+        "docs/rfcs/0003-line-layout-attributes.md#design-decisions"
+      ],
+      "requires": ["text/lines"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "ab" }] }, { "spans": [{ "text": "─" }], "fill": true }] } } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "retain": 3, "replacement": [] } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "ab\n", "lifecycle": "mutable" } },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.extend", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "2", "fragment": [{ "spans": [{ "text": "x" }] }] } } }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "ab\nx", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "lines.fragment-shape-mismatch",
+      "title": "A span-list fragment and a text fragment on a lines Block each report invalid_content",
+      "spec": ["docs/protocol/lines-text.md#5-incremental-editing"],
+      "requires": ["text/lines"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "a" }] }] } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": [{ "text": "x" }] } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": "x" } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "invalid_content" } }
+          ]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "a", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "lines.update-switches-type",
+      "title": "Update replaces content across text/plain and text/lines in both directions",
+      "spec": ["docs/protocol/lines-text.md#5-incremental-editing"],
+      "requires": ["text/lines"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "plain" } } } },
+            { "message": { "version": 1, "kind": "block.update", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "first" }] }, { "spans": [{ "text": "second" }] }] } } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "first\nsecond", "lifecycle": "mutable" } },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.update", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "content": { "type": "text/plain", "data": "plain again" } } } }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "plain again", "lifecycle": "mutable" } }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "suite": "styled",
+  "description": "text/styled: span lists, span-aware Extend and ReplaceSuffix, content-validity rules, schema rules, and fragment shapes.",
+  "cases": [
+    {
+      "id": "styled.append-and-edit",
+      "title": "Styled Append, Extend, and a mid-span ReplaceSuffix produce the concatenated logical text",
+      "spec": [
+        "docs/protocol/styled-text.md#1-span-list-and-logical-text",
+        "docs/protocol/styled-text.md#3-incremental-editing"
+      ],
+      "requires": ["text/styled"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "text": "Hello " }, { "text": "world", "style": { "bold": true } }] } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": [{ "text": "!", "style": { "foreground": { "palette": 1 } } }] } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "Hello world!", "lifecycle": "mutable" } },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "2", "retain": 8, "replacement": [{ "text": "rld?", "style": { "italic": true } }] } } }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "Hello world?", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "styled.update-switches-type",
+      "title": "Update replaces content across text/plain and text/styled in both directions",
+      "spec": [
+        "docs/protocol/content-representation.md#4-complete-replacement-across-types",
+        "docs/protocol/styled-text.md#3-incremental-editing"
+      ],
+      "requires": ["text/styled"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "plain" } } } },
+            { "message": { "version": 1, "kind": "block.update", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "content": { "type": "text/styled", "data": [{ "text": "styled", "style": { "underline": true } }] } } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "styled", "lifecycle": "mutable" } },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.update", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "content": { "type": "text/plain", "data": "plain again" } } } }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "plain again", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "styled.invalid-content",
+      "title": "An empty span text, an unknown attribute, a non-boolean emphasis, and malformed colors each report invalid_content",
+      "spec": [
+        "docs/protocol/styled-text.md#5-failure-reporting",
+        "docs/protocol/styled-text.md#2-style-attributes"
+      ],
+      "requires": ["text/styled"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b1", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "text": "" }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b2", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "text": "x", "style": { "blink": true } }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b3", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "text": "x", "style": { "bold": "yes" } }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "4", "context_id": "$ctx", "body": { "block_id": "b4", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "text": "x", "style": { "foreground": { "palette": 256 } } }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "5", "context_id": "$ctx", "body": { "block_id": "b5", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "text": "x", "style": { "background": { "rgb": [1, 2] } } }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "6", "context_id": "$ctx", "body": { "block_id": "b6", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "text": "x", "style": { "foreground": "red" } }] } } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "4", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "5", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "6", "context_id": "$ctx", "body": { "code": "invalid_content" } }
+          ]
+        },
+        { "inspect": { "context": "$ctx", "block": "b1" }, "expectBlock": null },
+        { "inspect": { "context": "$ctx", "block": "b6" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "styled.schema-violations",
+      "title": "A span without text, a span with an extra field, and non-array styled data each report invalid_message",
+      "spec": [
+        "docs/protocol/styled-text.md#5-failure-reporting",
+        "docs/protocol/styled-text.md#6-json-mapping"
+      ],
+      "requires": ["text/styled"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b1", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "style": { "bold": true } }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b2", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "text": "x", "link": "https://example.com" }] } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b3", "lifecycle": "mutable", "content": { "type": "text/styled", "data": "x" } } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "invalid_message" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_message" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "invalid_message" } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "styled.fragment-shape-mismatch",
+      "title": "A text fragment on a styled Block and a span fragment on a plain Block each report invalid_content",
+      "spec": [
+        "docs/protocol/styled-text.md#3-incremental-editing",
+        "docs/protocol/message-schemas.md#5-block-operation-messages"
+      ],
+      "requires": ["text/styled"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "s", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "text": "a" }] } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "s", "base_operation_id": "1", "fragment": "b" } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "p", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "a" } } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "4", "context_id": "$ctx", "body": { "block_id": "p", "base_operation_id": "3", "retain": 0, "replacement": [{ "text": "b" }] } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_content" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "4", "context_id": "$ctx", "body": { "code": "invalid_content" } }
+          ]
+        },
+        { "inspect": { "context": "$ctx", "block": "s" }, "expectBlock": { "text": "a", "lifecycle": "mutable" } },
+        { "inspect": { "context": "$ctx", "block": "p" }, "expectBlock": { "text": "a", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "styled.empty-span-lists",
+      "title": "An empty span list is invalid as an Extend fragment but valid as a ReplaceSuffix replacement",
+      "spec": [
+        "docs/protocol/styled-text.md#6-json-mapping",
+        "docs/protocol/styled-text.md#3-incremental-editing"
+      ],
+      "requires": ["text/styled"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "text": "ab" }] } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": [] } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "retain": 1, "replacement": [] } } }
+          ],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_message" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "a", "lifecycle": "mutable" } }
+      ]
+    }
+  ]
+}

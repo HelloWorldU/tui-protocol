@@ -1,0 +1,219 @@
+{
+  "suite": "structure",
+  "description": "Closed schemas: correlated invalid_message for structurally invalid Messages with reliable identity, and silence for Messages without it.",
+  "cases": [
+    {
+      "id": "structure.empty-extend-fragment",
+      "title": "An Extend with an empty fragment reports invalid_message and leaves the content state usable",
+      "spec": [
+        "docs/protocol/serialization.md#4-structures-and-content",
+        "docs/protocol/message-schemas.md#5-block-operation-messages"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "a" } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": "" } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": "b" } } }
+          ],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_message" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "ab", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "structure.retain-out-of-range",
+      "title": "A negative, fractional, or unsafe-integer retain reports invalid_message and changes nothing",
+      "spec": [
+        "docs/protocol/serialization.md#4-structures-and-content",
+        "docs/protocol/serialization.md#3-scalar-mapping"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "abc" } } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "retain": -1, "replacement": "" } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "retain": 1.5, "replacement": "" } } },
+            { "json": "{\"version\":1,\"kind\":\"block.replace_suffix\",\"operation_id\":\"4\",\"context_id\":\"$ctx\",\"body\":{\"block_id\":\"b\",\"base_operation_id\":\"1\",\"retain\":9007199254740992,\"replacement\":\"\"}}" }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_message" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "invalid_message" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "4", "context_id": "$ctx", "body": { "code": "invalid_message" } }
+          ]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "abc", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "structure.unknown-body-field",
+      "title": "An Append with an unknown body field reports invalid_message, creates no Block, and consumes its Operation ID",
+      "spec": [
+        "docs/protocol/wire-format.md#7-closed-schemas-and-extensions",
+        "docs/protocol/wire-format.md#6-error-reporting-and-recovery"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "x" }, "probe": 1 } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "invalid_message" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "x" } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "operation_id_reused" } }]
+        }
+      ]
+    },
+    {
+      "id": "structure.unknown-envelope-field",
+      "title": "An Append with an unknown envelope field reports invalid_message and creates no Block",
+      "spec": ["docs/protocol/message-schemas.md#2-envelope-field-matrix"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "probe": 1, "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "x" } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "invalid_message" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "structure.forbidden-envelope-field",
+      "title": "A capability query carrying a context_id reports invalid_message",
+      "spec": ["docs/protocol/message-schemas.md#2-envelope-field-matrix"],
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "capability.query", "request_id": "q1", "context_id": "x", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "q1", "body": { "outcome": "error", "error": { "code": "invalid_message" } } }]
+        }
+      ]
+    },
+    {
+      "id": "structure.lifecycle-missing-or-unknown",
+      "title": "An Append without a lifecycle or with an unknown lifecycle reports invalid_message",
+      "spec": [
+        "docs/protocol/operations.md#5-failure-isolation",
+        "docs/protocol/serialization.md#3-scalar-mapping"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "content": { "type": "text/plain", "data": "x" } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "frozen", "content": { "type": "text/plain", "data": "x" } } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "invalid_message" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_message" } }
+          ]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "structure.precedes-semantics",
+      "title": "A structurally invalid Operation addressing an unallocated Context reports invalid_message rather than context_not_open",
+      "spec": ["docs/protocol/error-codes.md#1-error-code-set"],
+      "prelude": "capability",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "conformance-unknown-context", "body": { "block_id": "b", "lifecycle": "frozen", "content": { "type": "text/plain", "data": "x" } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "conformance-unknown-context", "body": { "code": "invalid_message" } }]
+        }
+      ]
+    },
+    {
+      "id": "structure.retransmitted-invalid-request",
+      "title": "Retransmitting the same invalid capability query returns the same invalid_message response",
+      "spec": ["docs/protocol/wire-format.md#3-request-correlation-and-retry"],
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "capability.query", "request_id": "q1", "body": { "probe": 1 } } }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "q1", "body": { "outcome": "error", "error": { "code": "invalid_message" } } }]
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "capability.query", "request_id": "q1", "body": { "probe": 1 } } }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "q1", "body": { "outcome": "error", "error": { "code": "invalid_message" } } }]
+        }
+      ]
+    },
+    {
+      "id": "structure.unknown-kind-is-silent",
+      "title": "A Message with an unrecognized kind receives no response, and later Messages are still processed",
+      "spec": [
+        "docs/protocol/error-codes.md#2-structural-failure",
+        "docs/protocol/wire-format.md#1-common-envelope"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.insert", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b" } } }],
+          "expect": []
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "capability.query", "request_id": "q2", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "q2", "body": { "outcome": "supported", "optional_content_types": "$advertised" } }]
+        }
+      ]
+    },
+    {
+      "id": "structure.unknown-version-is-silent",
+      "title": "Queries with version 2 or a string version receive no response, while a version 1 query does",
+      "spec": [
+        "docs/protocol/error-codes.md#2-structural-failure",
+        "docs/protocol/capabilities.md#5-version-binding"
+      ],
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 2, "kind": "capability.query", "request_id": "q1", "body": {} } },
+            { "message": { "version": "1", "kind": "capability.query", "request_id": "q2", "body": {} } }
+          ],
+          "expect": []
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "capability.query", "request_id": "q3", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "q3", "body": { "outcome": "supported", "optional_content_types": "$advertised" } }]
+        }
+      ]
+    },
+    {
+      "id": "structure.missing-identity-is-silent",
+      "title": "A query without a request ID and an Append without an Operation ID receive no response and change nothing",
+      "spec": [
+        "docs/protocol/wire-format.md#6-error-reporting-and-recovery",
+        "docs/protocol/wire-format.md#7-closed-schemas-and-extensions"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "capability.query", "body": {} } },
+            { "message": { "version": 1, "kind": "block.append", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "x" } } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "structure.protocol-error-is-not-answered",
+      "title": "A protocol.error sent toward the terminal receives no protocol response",
+      "spec": ["docs/protocol/wire-format.md#6-error-reporting-and-recovery"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "internal_error" } } }],
+          "expect": []
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "x" } } } }],
+          "expect": []
+        }
+      ]
+    }
+  ]
+}

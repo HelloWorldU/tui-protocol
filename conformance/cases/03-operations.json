@@ -1,0 +1,340 @@
+{
+  "suite": "operations",
+  "description": "Append, Update, Extend, ReplaceSuffix, and Seal on text/plain Blocks: success, lifecycle and identity errors, the content-state precondition, and atomic rejection.",
+  "cases": [
+    {
+      "id": "operations.lifecycle-sequence",
+      "title": "Append, Extend, ReplaceSuffix, Update, and Seal succeed silently and leave the expected text and lifecycle",
+      "spec": [
+        "docs/protocol/operations.md#append",
+        "docs/protocol/operations.md#extend",
+        "docs/protocol/operations.md#replacesuffix",
+        "docs/protocol/operations.md#update",
+        "docs/protocol/operations.md#seal"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "Analyzing" } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": " input" } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "2", "retain": 9, "replacement": " complete" } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "Analyzing complete", "lifecycle": "mutable" } },
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.update", "operation_id": "4", "context_id": "$ctx", "body": { "block_id": "b", "content": { "type": "text/plain", "data": "Done" } } } },
+            { "message": { "version": 1, "kind": "block.seal", "operation_id": "5", "context_id": "$ctx", "body": { "block_id": "b" } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "Done", "lifecycle": "sealed" } }
+      ]
+    },
+    {
+      "id": "operations.append-sealed",
+      "title": "A Block appended as sealed rejects a later Update with block_sealed and keeps its content",
+      "spec": [
+        "docs/protocol/operations.md#3-initial-content-and-lifecycle",
+        "docs/protocol/error-codes.md#4-context-and-block-state"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "sealed", "content": { "type": "text/plain", "data": "fixed" } } } }],
+          "expect": []
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.update", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "content": { "type": "text/plain", "data": "changed" } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "block_sealed" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "fixed", "lifecycle": "sealed" } }
+      ]
+    },
+    {
+      "id": "operations.block-id-reused",
+      "title": "Appending a second Block with an existing Block ID reports block_id_reused and does not overwrite the first",
+      "spec": [
+        "docs/protocol/operations.md#2-block-id-uniqueness",
+        "docs/protocol/error-codes.md#4-context-and-block-state"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "original" } } } }],
+          "expect": []
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "duplicate" } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "block_id_reused" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "original", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "operations.block-not-found",
+      "title": "Update, Extend, ReplaceSuffix, and Seal addressing a missing Block each report block_not_found",
+      "spec": ["docs/protocol/error-codes.md#4-context-and-block-state"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.update", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "missing", "content": { "type": "text/plain", "data": "x" } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "missing", "base_operation_id": "1", "fragment": "x" } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "missing", "base_operation_id": "1", "retain": 0, "replacement": "" } } },
+            { "message": { "version": 1, "kind": "block.seal", "operation_id": "4", "context_id": "$ctx", "body": { "block_id": "missing" } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "block_not_found" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "block_not_found" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "block_not_found" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "4", "context_id": "$ctx", "body": { "code": "block_not_found" } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "operations.block-sealed",
+      "title": "Update, Extend, ReplaceSuffix, and Seal on a sealed Block each report block_sealed even with a current base",
+      "spec": [
+        "docs/protocol/operations.md#1-lifecycle-transition",
+        "docs/protocol/error-codes.md#4-context-and-block-state"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "sealed", "content": { "type": "text/plain", "data": "abc" } } } }],
+          "expect": []
+        },
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.update", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "content": { "type": "text/plain", "data": "x" } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": "d" } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "4", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "retain": 1, "replacement": "x" } } },
+            { "message": { "version": 1, "kind": "block.seal", "operation_id": "5", "context_id": "$ctx", "body": { "block_id": "b" } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "block_sealed" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "block_sealed" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "4", "context_id": "$ctx", "body": { "code": "block_sealed" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "5", "context_id": "$ctx", "body": { "code": "block_sealed" } }
+          ]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "abc", "lifecycle": "sealed" } }
+      ]
+    },
+    {
+      "id": "operations.seal-not-idempotent",
+      "title": "Sealing a mutable Block succeeds and sealing it again reports block_sealed",
+      "spec": ["docs/protocol/operations.md#2-target-validity-and-repeated-seal"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "x" } } } },
+            { "message": { "version": 1, "kind": "block.seal", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b" } } },
+            { "message": { "version": 1, "kind": "block.seal", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b" } } }
+          ],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "block_sealed" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "x", "lifecycle": "sealed" } }
+      ]
+    },
+    {
+      "id": "operations.operation-id-reused",
+      "title": "Reusing an Operation ID in the same Context reports operation_id_reused and creates no Block",
+      "spec": [
+        "docs/protocol/wire-format.md#4-operation-correlation",
+        "docs/protocol/error-codes.md#3-correlation-identity"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "x" } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "c", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "y" } } } }
+          ],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "operation_id_reused" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "c" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "operations.failed-operation-id-consumed",
+      "title": "A rejected Operation's ID stays consumed: reusing it for a valid Append reports operation_id_reused",
+      "spec": [
+        "docs/protocol/wire-format.md#6-error-reporting-and-recovery",
+        "docs/protocol/error-codes.md#7-processing-and-recovery"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.update", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "missing", "content": { "type": "text/plain", "data": "x" } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "y" } } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "block_not_found" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "operation_id_reused" } }
+          ]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "operations.content-state-mismatch",
+      "title": "An Extend naming a stale base reports content_state_mismatch, and the current base still works afterward",
+      "spec": [
+        "docs/protocol/operations.md#content-state-identity",
+        "docs/protocol/error-codes.md#5-content-state-and-representation-failure"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "a" } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": "b" } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": "c" } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "4", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "2", "fragment": "d" } } }
+          ],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "content_state_mismatch" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "abd", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "operations.failed-extend-is-not-a-base",
+      "title": "A rejected Extend does not become the content state: naming it as a base reports content_state_mismatch",
+      "spec": [
+        "docs/protocol/operations.md#content-state-identity",
+        "docs/protocol/operations.md#4-failure-and-recovery"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "a" } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "never-sent", "fragment": "b" } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "2", "fragment": "c" } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "4", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": "d" } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "content_state_mismatch" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "content_state_mismatch" } }
+          ]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "ad", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "operations.update-advances-state",
+      "title": "A successful Update becomes the content state, so an Extend naming the earlier Append reports content_state_mismatch",
+      "spec": [
+        "docs/protocol/operations.md#content-state-identity",
+        "docs/protocol/operations.md#2-replacement-semantics"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "a" } } } },
+            { "message": { "version": 1, "kind": "block.update", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "content": { "type": "text/plain", "data": "b" } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": "x" } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "4", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "2", "fragment": "c" } } }
+          ],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "content_state_mismatch" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "bc", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "operations.seal-keeps-content-state",
+      "title": "Seal does not change content: the sealed Block keeps the text of its last content Operation",
+      "spec": [
+        "docs/protocol/operations.md#3-content-invariance",
+        "docs/protocol/operations.md#content-state-identity"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "final" } } } },
+            { "message": { "version": 1, "kind": "block.seal", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b" } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "final", "lifecycle": "sealed" } }
+      ]
+    },
+    {
+      "id": "operations.replace-suffix-boundary",
+      "title": "ReplaceSuffix with retain equal to or beyond the text length reports invalid_content_boundary and changes nothing",
+      "spec": [
+        "docs/protocol/operations.md#replacesuffix",
+        "docs/protocol/error-codes.md#5-content-state-and-representation-failure"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "abc" } } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "retain": 3, "replacement": "x" } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "retain": 4, "replacement": "" } } }
+          ],
+          "expect": [
+            { "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_content_boundary" } },
+            { "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "invalid_content_boundary" } }
+          ]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "abc", "lifecycle": "mutable" } },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "4", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "retain": 2, "replacement": "" } } }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "ab", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "operations.replace-suffix-counts-scalars",
+      "title": "ReplaceSuffix counts Unicode scalar values, so an emoji outside the Basic Multilingual Plane counts once",
+      "spec": ["docs/protocol/content-representation.md#5-incremental-text-operations"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "a😀b" } } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "retain": 2, "replacement": "" } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "a😀", "lifecycle": "mutable" } },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "2", "retain": 2, "replacement": "x" } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "3", "context_id": "$ctx", "body": { "code": "invalid_content_boundary" } }]
+        }
+      ]
+    },
+    {
+      "id": "operations.empty-content",
+      "title": "An empty Block accepts Extend but has no suffix to replace, so ReplaceSuffix with retain 0 reports invalid_content_boundary",
+      "spec": [
+        "docs/protocol/operations.md#replacesuffix",
+        "docs/protocol/operations.md#extend"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "" } } } },
+            { "message": { "version": 1, "kind": "block.replace_suffix", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "retain": 0, "replacement": "x" } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": "x" } } }
+          ],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "invalid_content_boundary" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "x", "lifecycle": "mutable" } }
+      ]
+    }
+  ]
+}

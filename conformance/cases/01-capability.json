@@ -1,0 +1,86 @@
+{
+  "suite": "capability",
+  "description": "Capability negotiation: the positive response, advertised optional content types, retransmission, request-ID conflicts, and freedom from side effects.",
+  "cases": [
+    {
+      "id": "capability.supported",
+      "title": "A capability query receives a supported response that lists exactly the advertised optional content types and not text/plain",
+      "spec": [
+        "docs/protocol/capabilities.md#3-optional-content-type-advertisement",
+        "docs/protocol/message-schemas.md#3-capability-messages"
+      ],
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "capability.query", "request_id": "q1", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "q1", "body": { "outcome": "supported", "optional_content_types": "$advertised" } }]
+        }
+      ]
+    },
+    {
+      "id": "capability.retransmitted-query",
+      "title": "Retransmitting a capability query with its original request ID returns the same response again",
+      "spec": ["docs/protocol/wire-format.md#3-request-correlation-and-retry"],
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "capability.query", "request_id": "q1", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "q1", "body": { "outcome": "supported", "optional_content_types": "$advertised" } }]
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "capability.query", "request_id": "q1", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "q1", "body": { "outcome": "supported", "optional_content_types": "$advertised" } }]
+        }
+      ]
+    },
+    {
+      "id": "capability.no-side-effects",
+      "title": "Negotiation creates no Context: an Operation and a closure addressing an unallocated Context ID report context_not_open",
+      "spec": [
+        "docs/protocol/capabilities.md#7-correlation-and-side-effect-freedom",
+        "docs/protocol/contexts.md#2-explicit-establishment"
+      ],
+      "prelude": "capability",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "conformance-unknown-context", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "x" } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "conformance-unknown-context", "body": { "code": "context_not_open" } }]
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.close", "request_id": "c1", "context_id": "conformance-unknown-context", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.close.response", "request_id": "c1", "context_id": "conformance-unknown-context", "body": { "outcome": "error", "error": { "code": "context_not_open" } } }]
+        }
+      ]
+    },
+    {
+      "id": "capability.query-with-body-field",
+      "title": "A capability query whose body carries a field reports invalid_message in a correlated error response",
+      "spec": [
+        "docs/protocol/message-schemas.md#3-capability-messages",
+        "docs/protocol/serialization.md#5-field-names-and-closed-schemas"
+      ],
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "capability.query", "request_id": "q1", "body": { "probe": 1 } } }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "q1", "body": { "outcome": "error", "error": { "code": "invalid_message" } } }]
+        }
+      ]
+    },
+    {
+      "id": "capability.request-id-conflict",
+      "title": "Reusing a capability query's request ID for a context.open reports request_id_conflict and allocates no Context",
+      "spec": [
+        "docs/protocol/wire-format.md#3-request-correlation-and-retry",
+        "docs/protocol/error-codes.md#3-correlation-identity"
+      ],
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "capability.query", "request_id": "r1", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "r1", "body": { "outcome": "supported", "optional_content_types": "$advertised" } }]
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.open", "request_id": "r1", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.open.response", "request_id": "r1", "body": { "outcome": "error", "error": { "code": "request_id_conflict" } } }]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "suite": "serialization",
+  "description": "The strict UTF-8 JSON profile: payloads without trustworthy identity are dropped silently, and logical equality ignores member order, whitespace, and escaping.",
+  "cases": [
+    {
+      "id": "serialization.untrustworthy-payloads-are-silent",
+      "title": "Duplicate member names, a byte-order mark, trailing content, and a top-level array each receive no response",
+      "spec": [
+        "docs/protocol/serialization.md#2-utf-8-and-json-profile",
+        "docs/protocol/serialization.md#6-parsing-failure-and-correlation"
+      ],
+      "steps": [
+        {
+          "send": [
+            { "json": "{\"version\":1,\"kind\":\"capability.query\",\"request_id\":\"d1\",\"request_id\":\"d2\",\"body\":{}}" },
+            { "json": "\ufeff{\"version\":1,\"kind\":\"capability.query\",\"request_id\":\"d3\",\"body\":{}}" },
+            { "json": "{\"version\":1,\"kind\":\"capability.query\",\"request_id\":\"d4\",\"body\":{}} {}" },
+            { "json": "[]" }
+          ],
+          "expect": []
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "capability.query", "request_id": "q1", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "q1", "body": { "outcome": "supported", "optional_content_types": "$advertised" } }]
+        }
+      ]
+    },
+    {
+      "id": "serialization.unpaired-surrogate",
+      "title": "An Append whose text contains an unpaired surrogate escape receives no response and creates no Block",
+      "spec": [
+        "docs/protocol/serialization.md#2-utf-8-and-json-profile",
+        "docs/protocol/serialization.md#6-parsing-failure-and-correlation"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "json": "{\"version\":1,\"kind\":\"block.append\",\"operation_id\":\"1\",\"context_id\":\"$ctx\",\"body\":{\"block_id\":\"b\",\"lifecycle\":\"mutable\",\"content\":{\"type\":\"text/plain\",\"data\":\"a\\ud800b\"}}}" }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "serialization.member-order-and-whitespace",
+      "title": "A query with reordered members and insignificant whitespace is answered normally",
+      "spec": ["docs/protocol/serialization.md#7-logical-equality-and-retransmission"],
+      "steps": [
+        {
+          "send": [{ "json": "{\n  \"body\" : { },\n  \"request_id\" : \"w1\",\n  \"kind\" : \"capability.query\",\n  \"version\" : 1\n}" }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "w1", "body": { "outcome": "supported", "optional_content_types": "$advertised" } }]
+        }
+      ]
+    },
+    {
+      "id": "serialization.retransmission-is-logical",
+      "title": "A context.open retransmitted with different member order and string escaping is the same request and returns the same Context",
+      "spec": [
+        "docs/protocol/serialization.md#7-logical-equality-and-retransmission",
+        "docs/protocol/contexts.md#3-atomic-positive-establishment"
+      ],
+      "prelude": "capability",
+      "steps": [
+        {
+          "send": [{ "json": "{\"version\":1,\"kind\":\"context.open\",\"request_id\":\"o1\",\"body\":{}}" }],
+          "expect": [{ "version": 1, "kind": "context.open.response", "request_id": "o1", "context_id": "$ctx", "body": { "outcome": "opened" } }]
+        },
+        {
+          "send": [{ "json": "{ \"body\": {}, \"request_id\": \"\\u006f1\", \"kind\": \"context.open\", \"version\": 1 }" }],
+          "expect": [{ "version": 1, "kind": "context.open.response", "request_id": "o1", "context_id": "$ctx", "body": { "outcome": "opened" } }]
+        }
+      ]
+    }
+  ]
+}

@@ -118,7 +118,7 @@ budgets but still omit the pressure fixtures' consumption credits/watchdog.
 
 Ordered by current priority, following the demo-first strategy in the
 [adoption path](adoption-path.md#the-realistic-ladder-ordered) (revised
-2026-10-26). State at 2026-11-28: `pnpm typecheck`, 477 Node tests, and the
+2026-10-26). State at 2026-11-28: `pnpm typecheck`, 484 Node tests, and the
 documentation check pass on `main`.
 
 1. **A runnable demo terminal.** First, research whether the receiver side
@@ -176,6 +176,17 @@ documentation check pass on `main`.
    embed the receiver side: a concise protocol summary, the terminal module as
    an embeddable reference implementation under its Apache-2.0 license, a
    host-adapter integration guide, and the conformance checks to run.
+
+   Progress, 2026-11-28: the
+   [receiver conformance suite](../../conformance/README.md) is in place:
+   75 language-neutral JSON cases with draft citations, a runner and target
+   interface for any receiver, and a [native behavior
+   checklist](../../conformance/checklist.md) for what the wire cannot show.
+   The reference endpoint passes every case; two deliberately broken
+   receivers fail exactly the cases they should. Writing the cases found that
+   the codec reported a well-formed unknown content type as `invalid_message`
+   instead of the drafts' `unsupported_content_type`; that is fixed. The
+   protocol summary and integration guide remain.
 4. **Vendor conversations**, only after 1–3, with dated, reproducible
    evidence. A vendor's own integration then becomes the independent second
    terminal-side implementation.

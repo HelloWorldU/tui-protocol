@@ -32,6 +32,10 @@ sdk/                          Application-facing protocol APIs, initially experi
 terminal/                     Reusable terminal protocol execution, without a renderer.
   src/                        Session, Endpoint, and host Operation adapter interface.
   test/                       Execution, byte handling, and standalone build checks.
+conformance/                  Receiver conformance suite and native behavior checklist.
+  cases/                      Language-neutral JSON cases citing their draft sections.
+  src/                        Runner, target interface, reference target, and CLI.
+  test/                       Reference and deliberately broken receivers.
 scripts/                      Shared repository build tooling.
   docs/                       Documentation build commands, checks, and tooling tests.
 prototypes/                   Executable experiments that test assumptions.

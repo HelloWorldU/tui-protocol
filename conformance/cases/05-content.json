@@ -1,0 +1,108 @@
+{
+  "suite": "content",
+  "description": "Content snapshots: text/plain data stays data, explicit types, and unknown or unnegotiated types.",
+  "cases": [
+    {
+      "id": "content.plain-escapes-are-data",
+      "title": "Escape sequences inside text/plain data are stored as logical text rather than executed",
+      "spec": [
+        "docs/protocol/content-representation.md#1-self-contained-and-declarative",
+        "docs/protocol/serialization.md#4-structures-and-content"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "\u001b[2J\u001b]0;title\u0007after" } } } }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "\u001b[2J\u001b]0;title\u0007after", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "content.plain-data-must-be-text",
+      "title": "A text/plain snapshot whose data is a number reports invalid_message",
+      "spec": [
+        "docs/protocol/content-representation.md#3-explicit-content-type",
+        "docs/protocol/serialization.md#4-structures-and-content"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": 5 } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "invalid_message" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "content.unknown-type-append",
+      "title": "An Append declaring a well-formed but unknown content type reports unsupported_content_type and creates no Block",
+      "spec": [
+        "docs/protocol/content-representation.md#3-explicit-content-type",
+        "docs/protocol/error-codes.md#5-content-state-and-representation-failure"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/x-conformance-unknown", "data": { "any": ["shape"] } } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "unsupported_content_type" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "content.unknown-type-update",
+      "title": "An Update to an unknown content type reports unsupported_content_type and leaves content and content state unchanged",
+      "spec": [
+        "docs/protocol/content-representation.md#4-complete-replacement-across-types",
+        "docs/protocol/error-codes.md#5-content-state-and-representation-failure"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "a" } } } },
+            { "message": { "version": 1, "kind": "block.update", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "content": { "type": "text/x-conformance-unknown", "data": "b" } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "3", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": "c" } } }
+          ],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "unsupported_content_type" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "ac", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "content.unadvertised-styled",
+      "title": "A receiver that does not advertise text/styled rejects styled content with unsupported_content_type",
+      "spec": [
+        "docs/protocol/capabilities.md#3-optional-content-type-advertisement",
+        "docs/protocol/styled-text.md#5-failure-reporting"
+      ],
+      "requiresAbsent": ["text/styled"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/styled", "data": [{ "text": "x" }] } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "unsupported_content_type" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "content.unadvertised-lines",
+      "title": "A receiver that does not advertise text/lines rejects line content with unsupported_content_type",
+      "spec": [
+        "docs/protocol/capabilities.md#3-optional-content-type-advertisement",
+        "docs/protocol/lines-text.md#7-failure-reporting"
+      ],
+      "requiresAbsent": ["text/lines"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/lines", "data": [{ "spans": [{ "text": "x" }] }] } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "unsupported_content_type" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "suite": "context",
+  "description": "Protocol Context establishment, terminal-assigned IDs, Block ID scope, idempotent closure, and authority after closure.",
+  "cases": [
+    {
+      "id": "context.fresh-ids",
+      "title": "Two context.open requests with different request IDs return two different Context IDs",
+      "spec": [
+        "docs/protocol/contexts.md#3-atomic-positive-establishment",
+        "docs/protocol/contexts.md#4-terminal-assigned-context-id"
+      ],
+      "prelude": "capability",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.open", "request_id": "o1", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.open.response", "request_id": "o1", "context_id": "$ctx", "body": { "outcome": "opened" } }]
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.open", "request_id": "o2", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.open.response", "request_id": "o2", "context_id": "$ctx2", "body": { "outcome": "opened" } }]
+        }
+      ]
+    },
+    {
+      "id": "context.open-retransmission",
+      "title": "Retransmitting context.open with its original request ID returns the original Context ID instead of allocating another",
+      "spec": [
+        "docs/protocol/contexts.md#3-atomic-positive-establishment",
+        "docs/protocol/wire-format.md#3-request-correlation-and-retry"
+      ],
+      "prelude": "capability",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.open", "request_id": "o1", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.open.response", "request_id": "o1", "context_id": "$ctx", "body": { "outcome": "opened" } }]
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.open", "request_id": "o1", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.open.response", "request_id": "o1", "context_id": "$ctx", "body": { "outcome": "opened" } }]
+        }
+      ]
+    },
+    {
+      "id": "context.open-conflicting-retransmission",
+      "title": "Reusing a context.open request ID with different request content reports request_id_conflict",
+      "spec": [
+        "docs/protocol/contexts.md#3-atomic-positive-establishment",
+        "docs/protocol/error-codes.md#3-correlation-identity"
+      ],
+      "prelude": "capability",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.open", "request_id": "o1", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.open.response", "request_id": "o1", "context_id": "$ctx", "body": { "outcome": "opened" } }]
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.open", "request_id": "o1", "body": { "probe": 1 } } }],
+          "expect": [{ "version": 1, "kind": "context.open.response", "request_id": "o1", "body": { "outcome": "error", "error": { "code": "request_id_conflict" } } }]
+        }
+      ]
+    },
+    {
+      "id": "context.block-and-operation-ids-per-context",
+      "title": "The same Block ID and Operation ID succeed in two different Contexts without colliding",
+      "spec": [
+        "docs/protocol/contexts.md#1-block-id-namespace",
+        "docs/protocol/wire-format.md#4-operation-correlation"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.open", "request_id": "o2", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.open.response", "request_id": "o2", "context_id": "$ctx2", "body": { "outcome": "opened" } }]
+        },
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "first" } } } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx2", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "second" } } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "first", "lifecycle": "mutable" } },
+        { "inspect": { "context": "$ctx2", "block": "b" }, "expectBlock": { "text": "second", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "context.close-idempotent",
+      "title": "Closing a Context succeeds, and closing it again with a new or the original request ID also succeeds",
+      "spec": ["docs/protocol/contexts.md#7-confirmed-and-idempotent-closure"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.close", "request_id": "c1", "context_id": "$ctx", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.close.response", "request_id": "c1", "context_id": "$ctx", "body": { "outcome": "closed" } }]
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.close", "request_id": "c2", "context_id": "$ctx", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.close.response", "request_id": "c2", "context_id": "$ctx", "body": { "outcome": "closed" } }]
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.close", "request_id": "c1", "context_id": "$ctx", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.close.response", "request_id": "c1", "context_id": "$ctx", "body": { "outcome": "closed" } }]
+        }
+      ]
+    },
+    {
+      "id": "context.close-unknown",
+      "title": "Closing a Context ID that was never allocated reports context_not_open and echoes the Context ID",
+      "spec": [
+        "docs/protocol/contexts.md#7-confirmed-and-idempotent-closure",
+        "docs/protocol/error-codes.md#4-context-and-block-state"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.close", "request_id": "c1", "context_id": "conformance-unknown-context", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.close.response", "request_id": "c1", "context_id": "conformance-unknown-context", "body": { "outcome": "error", "error": { "code": "context_not_open" } } }]
+        }
+      ]
+    },
+    {
+      "id": "context.close-seals-and-revokes",
+      "title": "Closing a Context seals its mutable Blocks, and a later Operation on it reports context_not_open",
+      "spec": [
+        "docs/protocol/contexts.md#6-closure-and-content-retention",
+        "docs/protocol/contexts.md#9-one-way-lifecycle-and-explicit-end-conditions"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "kept" } } } }],
+          "expect": []
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.close", "request_id": "c1", "context_id": "$ctx", "body": {} } }],
+          "expect": [{ "version": 1, "kind": "context.close.response", "request_id": "c1", "context_id": "$ctx", "body": { "outcome": "closed" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "kept", "lifecycle": "sealed" } },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.update", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "content": { "type": "text/plain", "data": "changed" } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "2", "context_id": "$ctx", "body": { "code": "context_not_open" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "kept", "lifecycle": "sealed" } }
+      ]
+    },
+    {
+      "id": "context.ordered-closure",
+      "title": "Operations sent before a closure request in the same chunk are applied before the Context closes",
+      "spec": ["docs/protocol/contexts.md#11-ordered-closure-boundary"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "partial" } } } },
+            { "message": { "version": 1, "kind": "block.extend", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "base_operation_id": "1", "fragment": " and complete" } } },
+            { "message": { "version": 1, "kind": "context.close", "request_id": "c1", "context_id": "$ctx", "body": {} } }
+          ],
+          "expect": [{ "version": 1, "kind": "context.close.response", "request_id": "c1", "context_id": "$ctx", "body": { "outcome": "closed" } }]
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "partial and complete", "lifecycle": "sealed" } }
+      ]
+    },
+    {
+      "id": "context.operation-unknown-context",
+      "title": "An Operation addressing an unallocated Context ID reports context_not_open",
+      "spec": [
+        "docs/protocol/contexts.md#5-explicit-operation-addressing",
+        "docs/protocol/error-codes.md#4-context-and-block-state"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "conformance-unknown-context", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "x" } } } }],
+          "expect": [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "conformance-unknown-context", "body": { "code": "context_not_open" } }]
+        }
+      ]
+    },
+    {
+      "id": "context.close-with-body-field",
+      "title": "A context.close whose body carries a field reports invalid_message and leaves the Context open",
+      "spec": [
+        "docs/protocol/message-schemas.md#4-context-messages",
+        "docs/protocol/message-schemas.md#7-validation"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "context.close", "request_id": "c1", "context_id": "$ctx", "body": { "probe": 1 } } }],
+          "expect": [{ "version": 1, "kind": "context.close.response", "request_id": "c1", "context_id": "$ctx", "body": { "outcome": "error", "error": { "code": "invalid_message" } } }]
+        },
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "still open" } } } }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "still open", "lifecycle": "mutable" } }
+      ]
+    }
+  ]
+}

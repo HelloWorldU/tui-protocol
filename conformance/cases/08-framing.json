@@ -1,0 +1,142 @@
+{
+  "suite": "framing",
+  "description": "OSC 9002 framing: fragmented Messages, invalid frames, abandoned assemblies, resynchronization, coexistence with other traffic, and the size limit.",
+  "cases": [
+    {
+      "id": "framing.fragmented-byte-by-byte",
+      "title": "A Message split across three fragments and delivered one byte per write is applied once",
+      "spec": [
+        "docs/protocol/framing.md#4-single-frame-and-fragmented-messages",
+        "docs/protocol/framing.md#6-assembly-and-ordered-application"
+      ],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": { "$repeat": "x", "count": 7000 } } } } }],
+          "split": "bytes",
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": { "$repeat": "x", "count": 7000 }, "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "framing.hand-built-frames",
+      "title": "A hand-built valid frame is answered, while the same frame with framing version 2, a leading-zero frame ID, or invalid Base64 is ignored",
+      "spec": [
+        "docs/protocol/framing.md#2-frame-syntax",
+        "docs/protocol/framing.md#3-base64-payload",
+        "docs/protocol/framing.md#7-failure-and-resynchronization"
+      ],
+      "steps": [
+        {
+          "send": [
+            { "text": "\u001b]9002;2;5;0;0;eyJ2ZXJzaW9uIjoxLCJraW5kIjoiY2FwYWJpbGl0eS5xdWVyeSIsInJlcXVlc3RfaWQiOiJmMiIsImJvZHkiOnt9fQ==\u001b\\" },
+            { "text": "\u001b]9002;1;05;0;0;eyJ2ZXJzaW9uIjoxLCJraW5kIjoiY2FwYWJpbGl0eS5xdWVyeSIsInJlcXVlc3RfaWQiOiJmMyIsImJvZHkiOnt9fQ==\u001b\\" },
+            { "text": "\u001b]9002;1;5;0;0;!!!!\u001b\\" }
+          ],
+          "expect": []
+        },
+        {
+          "send": [{ "text": "\u001b]9002;1;5;0;0;eyJ2ZXJzaW9uIjoxLCJraW5kIjoiY2FwYWJpbGl0eS5xdWVyeSIsInJlcXVlc3RfaWQiOiJmMSIsImJvZHkiOnt9fQ==\u001b\\" }],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "f1", "body": { "outcome": "supported", "optional_content_types": "$advertised" } }]
+        }
+      ]
+    },
+    {
+      "id": "framing.interrupted-assembly",
+      "title": "Ordinary bytes between fragments abandon the assembly, so its remaining fragments apply nothing",
+      "spec": ["docs/protocol/framing.md#7-failure-and-resynchronization"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "fragments": { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": { "$repeat": "y", "count": 7000 } } } }, "frameId": 900, "indices": [0] } },
+            { "text": "ordinary output" },
+            { "fragments": { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": { "$repeat": "y", "count": 7000 } } } }, "frameId": 900, "indices": [1, 2] } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "framing.continuation-without-start",
+      "title": "Fragments with nonzero indices and no preceding index-0 fragment are discarded",
+      "spec": ["docs/protocol/framing.md#7-failure-and-resynchronization"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "fragments": { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": { "$repeat": "y", "count": 7000 } } } }, "frameId": 900, "indices": [1, 2] } }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    },
+    {
+      "id": "framing.restart-at-index-zero",
+      "title": "A new index-0 frame abandons an incomplete assembly and its own Message is applied",
+      "spec": ["docs/protocol/framing.md#7-failure-and-resynchronization"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [
+            { "fragments": { "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "a", "lifecycle": "mutable", "content": { "type": "text/plain", "data": { "$repeat": "y", "count": 7000 } } } }, "frameId": 900, "indices": [0] } },
+            { "message": { "version": 1, "kind": "block.append", "operation_id": "2", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": "applied" } } } }
+          ],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "a" }, "expectBlock": null },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": { "text": "applied", "lifecycle": "mutable" } }
+      ]
+    },
+    {
+      "id": "framing.coexists-with-other-traffic",
+      "title": "A protocol frame between ordinary text and an unrelated OSC sequence is still answered",
+      "spec": [
+        "docs/protocol/framing.md#1-bidirectional-osc-carrier",
+        "docs/protocol/framing.md#8-unsupported-terminals-and-intermediaries"
+      ],
+      "steps": [
+        {
+          "send": [
+            { "text": "plain output " },
+            { "text": "\u001b]0;window title\u0007" },
+            { "message": { "version": 1, "kind": "capability.query", "request_id": "q1", "body": {} } },
+            { "text": " more output\r\n" }
+          ],
+          "expect": [{ "version": 1, "kind": "capability.response", "request_id": "q1", "body": { "outcome": "supported", "optional_content_types": "$advertised" } }]
+        }
+      ]
+    },
+    {
+      "id": "framing.message-at-size-limit",
+      "title": "A Message of exactly 1048576 serialized bytes passes framing: it is applied or rejected only by a resource limit",
+      "spec": ["docs/protocol/framing.md#5-resource-bounds"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": { "$pad": "z", "toMessageBytes": 1048576 } } } } }],
+          "expect": {
+            "anyOf": [
+              [],
+              [{ "version": 1, "kind": "protocol.error", "operation_id": "1", "context_id": "$ctx", "body": { "code": "resource_exhausted" } }]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "framing.message-over-size-limit",
+      "title": "A Message one byte over the 1048576-byte limit receives no response and creates no Block",
+      "spec": ["docs/protocol/framing.md#5-resource-bounds"],
+      "prelude": "context",
+      "steps": [
+        {
+          "send": [{ "message": { "version": 1, "kind": "block.append", "operation_id": "1", "context_id": "$ctx", "body": { "block_id": "b", "lifecycle": "mutable", "content": { "type": "text/plain", "data": { "$pad": "z", "toMessageBytes": 1048577 } } } } }],
+          "expect": []
+        },
+        { "inspect": { "context": "$ctx", "block": "b" }, "expectBlock": null }
+      ]
+    }
+  ]
+}

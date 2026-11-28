@@ -14,7 +14,7 @@ source_suffix = {".md": "markdown"}
 root_doc = "docs/index"
 include_patterns = [
     "README.md", "docs/*.md", "docs/**/*.md", "protocol/README.md", "sdk/README.md",
-    "terminal/README.md", "examples/**/README.md", "prototypes/**/*.md",
+    "terminal/README.md", "conformance/*.md", "examples/**/README.md", "prototypes/**/*.md",
 ]
 exclude_patterns = [".git", ".tmp", "**/node_modules", "**/AGENTS.md"]
 myst_heading_anchors = 6

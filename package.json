@@ -46,6 +46,7 @@
     "example:streaming": "vite --config prototypes/integration/pty-demo/streaming-example.config.ts",
     "prepare:streaming-example": "node examples/streaming-text/prepare.ts",
     "build:sdk": "node sdk/build.ts",
+    "conformance": "node conformance/src/cli.ts",
     "build:xterm-browser-input-state": "vite build prototypes/integration/xterm-browser-input-state --outDir ../../../.tmp/xterm-browser-input-state-dist --emptyOutDir",
     "build:xterm-browser-metadata": "vite build prototypes/integration/xterm-browser-metadata --outDir ../../../.tmp/xterm-browser-metadata-dist --emptyOutDir",
     "build:xterm-browser-protocol-endpoint": "vite build prototypes/integration/xterm-browser-protocol-endpoint --outDir ../../../.tmp/xterm-browser-protocol-endpoint-dist --emptyOutDir",
@@ -61,7 +62,7 @@
     "prototype:pty-transport": "node prototypes/integration/pty-transport/probe.ts",
     "prototype:pty-demo": "vite --config prototypes/integration/pty-demo/vite.config.ts",
     "build:pty-demo": "vite build --config prototypes/integration/pty-demo/vite.config.ts --outDir ../../../.tmp/pty-demo-dist --emptyOutDir",
-    "test": "node --test scripts/*.test.ts examples/multi-round/*.test.mjs examples/streaming-text/*.test.ts examples/streaming-text/*.test.mjs sdk/test/*.test.ts terminal/test/*.test.ts prototypes/block-model/model.test.ts prototypes/line-layout/*.test.ts prototypes/integration/xterm-lines-host/*.test.ts prototypes/integration/ingress-pressure/*.test.ts prototypes/integration/pi-session/*.test.ts prototypes/integration/pi-stock-ui/*.test.ts prototypes/integration/tabby-demo/*.test.ts prototypes/integration/pty-demo/*.test.ts prototypes/integration/pty-pressure/report.test.ts prototypes/integration/xterm-protocol-endpoint/*.test.ts protocol/test/*.test.ts prototypes/xterm-headless/*.test.ts",
+    "test": "node --test scripts/*.test.ts examples/multi-round/*.test.mjs examples/streaming-text/*.test.ts examples/streaming-text/*.test.mjs sdk/test/*.test.ts terminal/test/*.test.ts prototypes/block-model/model.test.ts prototypes/line-layout/*.test.ts prototypes/integration/xterm-lines-host/*.test.ts prototypes/integration/ingress-pressure/*.test.ts prototypes/integration/pi-session/*.test.ts prototypes/integration/pi-stock-ui/*.test.ts prototypes/integration/tabby-demo/*.test.ts prototypes/integration/pty-demo/*.test.ts prototypes/integration/pty-pressure/report.test.ts prototypes/integration/xterm-protocol-endpoint/*.test.ts protocol/test/*.test.ts conformance/test/*.test.ts prototypes/xterm-headless/*.test.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p prototypes/integration/pi-session/tsconfig.json && tsc --noEmit -p prototypes/integration/pi-stock-ui/tsconfig.json && tsc --noEmit -p prototypes/integration/tabby-demo/tsconfig.json"
   },
   "devDependencies": {

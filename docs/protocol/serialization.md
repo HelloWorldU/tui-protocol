@@ -51,9 +51,9 @@ Initial protocol values use these JSON representations:
 | Response outcome | exact string defined by that response schema |
 | Error code | exact string from the version's `ErrorCode` set |
 | Content type | exact string identifier; baseline is `"text/plain"` |
-| Extend fragment | non-empty string containing `text/plain` data |
+| Extend fragment | non-empty string for a `text/plain` Block; an optional type's own fragment shape otherwise |
 | ReplaceSuffix retained-prefix count | integer from `0` through `9007199254740991` |
-| ReplaceSuffix replacement | string containing `text/plain` data; may be empty |
+| ReplaceSuffix replacement | string for a `text/plain` Block, may be empty; an optional type's own replacement shape otherwise |
 | Human diagnostic | string |
 
 The bounded version range is exactly representable by common integer and JSON
