@@ -18,6 +18,8 @@ The protocol is a draft, and implementations are experimental.
   See earlier content change while later output remains in history.
 - **[Explore the protocol drafts](README.md)**
   Find the current semantics, wire format, and complete documentation index.
+- **[Build the terminal side](vendor-kit/README.md)**
+  The vendor kit: a protocol summary, integration guide, and conformance suite.
 
 ## Implementation and evidence
 

@@ -59,6 +59,9 @@ For an introduction and grouped reading entry points, start with the
 | [Trial content samples](design/trial-content-samples.md) | Integration evidence | Experimental; fixed text corpus, resize, and safe rejection boundaries |
 | [Renderer-owned layout and reflow](design/renderer-layout-and-reflow.md) | Integration evidence and design inference | Working note 2026-10-19; Pi's markdown layout at one width versus terminal reflow at others |
 | [Terminal protocol module](../terminal/README.md) | Terminal-facing execution | Experimental; local JavaScript build, unpublished |
+| [Terminal vendor kit](vendor-kit/README.md) | Entry point for terminal makers | First complete version 2026-11-28 |
+| [Protocol summary for terminal makers](vendor-kit/protocol-summary.md) | Vendor kit: overview of the drafts | Map only; the drafts are authoritative |
+| [Receiver integration guide](vendor-kit/integration-guide.md) | Vendor kit: host-adapter guide | Byte path, adapter boundary, history obligations, this project's host lessons |
 | [Receiver conformance suite](../conformance/README.md) | Vendor kit: automated wire-level checks | Experimental; 75 JSON cases pass against the reference endpoint, 2026-11-28 |
 | [Native behavior checklist](../conformance/checklist.md) | Vendor kit: manual checks | Experimental; reading, history, selection, copy, and search in a running terminal |
 | [Terminal protocol endpoint](../prototypes/integration/protocol-endpoint/README.md) | Experiment record | Implementation and tests moved to terminal/ |

@@ -19,6 +19,7 @@ docs/                         Project documentation and its main index.
   design/                     Working design notes for experiments.
   protocol/                   Consolidated, non-normative protocol drafts.
   rfcs/                       Numbered proposals and design rationale.
+  vendor-kit/                 Terminal-maker entry point: protocol summary and integration guide.
 protocol/                     Shared message types, validation, serialization, and framing.
   src/                        Transport-independent protocol implementation.
   test/                       Codec and wire-format behavior checks.

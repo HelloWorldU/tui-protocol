@@ -14,6 +14,9 @@ also provides a convenient human-readable index.
   are drafts and are not a stable or normative specification.
 - `rfcs/` records proposals, motivation, alternatives, and design decisions.
 - `design/` contains working notes tied to experiments and prototypes.
+- `vendor-kit/` is the entry point for terminal makers. It summarizes and
+  links to the drafts rather than defining semantics; label this project's
+  own recommendations as such.
 - `prior-art.md` records verified related work and project evidence.
 
 ## Editing rules

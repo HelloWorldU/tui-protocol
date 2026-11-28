@@ -186,7 +186,10 @@ documentation check pass on `main`.
    receivers fail exactly the cases they should. Writing the cases found that
    the codec reported a well-formed unknown content type as `invalid_message`
    instead of the drafts' `unsupported_content_type`; that is fixed. The
-   protocol summary and integration guide remain.
+   [vendor kit](../vendor-kit/README.md) now also has a
+   [protocol summary](../vendor-kit/protocol-summary.md) and a
+   [receiver integration guide](../vendor-kit/integration-guide.md), so its
+   first version is complete.
 4. **Vendor conversations**, only after 1–3, with dated, reproducible
    evidence. A vendor's own integration then becomes the independent second
    terminal-side implementation.

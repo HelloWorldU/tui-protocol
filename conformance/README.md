@@ -1,8 +1,7 @@
 # Receiver Conformance Suite
 
 A wire-level conformance suite for the terminal (receiver) side of the
-protocol, the first piece of the terminal vendor kit planned in the
-[next steps](../docs/design/next-stage-validation.md#next-steps). It plays the
+protocol, part of the [terminal vendor kit](../docs/vendor-kit/README.md). It plays the
 TUI: it sends protocol bytes to a receiver and checks what comes back against
 the [protocol drafts](../docs/README.md). The drafts stay authoritative; the
 suite is experimental and follows them as they change.

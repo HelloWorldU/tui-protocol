@@ -19,6 +19,8 @@ and unpublished; [protocol drafts](../docs/README.md) define the design.
 - `src/index.ts`: the module entry point. `test/` holds the module checks
   and an isolated build-consumer test.
 
+Terminal makers embedding this module should start with the
+[receiver integration guide](../docs/vendor-kit/integration-guide.md).
 Runtime code depends only on [shared protocol code](../protocol/README.md).
 The [terminal host example](../examples/terminal-host/README.md) shows how the
 experimental xterm adapter connects this layer to a real rendering path.
