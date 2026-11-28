@@ -216,6 +216,14 @@ Decided after acceptance, 2026-10-26, resolving an unresolved question:
   0.87.1 caps its rules at 80 cells, a renderer style rather than a
   protocol need; a width limit could later be an optional attribute.
 
+Decided after acceptance, 2026-11-28, closing an edge case of the
+ReplaceSuffix rule in section 5:
+
+- A ReplaceSuffix boundary at the start of a fill line would leave a fill
+  line with no grapheme, which section 4 forbids. Such a line becomes an
+  ordinary empty line without attributes, so the retained logical text is
+  unchanged and the replacement continues it under the Extend rule.
+
 ## Unresolved Questions
 
 The JSON encoding is defined by the

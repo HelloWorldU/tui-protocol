@@ -267,7 +267,8 @@ export function linesBoundaryLine(
 
 /**
  * Retained lines at a logical-text scalar boundary, counting LF separators.
- * The boundary line keeps its attributes and is truncated with spanPrefix.
+ * The boundary line keeps its attributes and is truncated with spanPrefix,
+ * except that a fill line truncated to no text becomes an ordinary empty line.
  */
 function linesPrefix(lines: readonly LinesTextLine[], retain: number): LinesTextLine[] {
   const kept: LinesTextLine[] = [];
@@ -275,7 +276,8 @@ function linesPrefix(lines: readonly LinesTextLine[], retain: number): LinesText
   for (const line of lines) {
     const length = Array.from(lineText(line)).length;
     if (retain <= position + length) {
-      kept.push({ ...line, spans: spanPrefix(line.spans, retain - position) });
+      const spans = spanPrefix(line.spans, retain - position);
+      kept.push(line.fill === true && spans.length === 0 ? { spans } : { ...line, spans });
       return kept;
     }
     kept.push(line);

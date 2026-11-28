@@ -71,9 +71,10 @@ width limit, if one is ever needed, would be a separate optional attribute.
 - **ReplaceSuffix** counts its retained prefix in Unicode scalar values of
   the logical text, LF separators included. The line containing the
   boundary is truncated with the span rule of Styled Text Content and keeps
-  its attributes; the replacement line list, which may be empty, follows the
-  Extend rule. A boundary at the end of a line, before its separator,
-  removes all following lines.
+  its attributes, except that a fill line truncated to no text becomes an
+  ordinary empty line without attributes; the replacement line list, which
+  may be empty, follows the Extend rule. A boundary at the end of a line,
+  before its separator, removes all following lines.
 - **Update** replaces the complete value and may change the content type to
   any confirmed type. Seal is unchanged.
 

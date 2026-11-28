@@ -8,7 +8,7 @@ import type {
   Message,
   OperationErrorCode,
 } from "@tui-protocol/protocol";
-import { contentCodeUnits, contentText } from "../src/content.ts";
+import { contentCodeUnits, contentText, invalidLinesReason } from "../src/content.ts";
 import { TerminalProtocolSession, type OptionalContentType } from "../src/session.ts";
 
 // Experimental text/lines content (RFC 0003) in the transport-independent Session.
@@ -98,6 +98,23 @@ test("ReplaceSuffix counts LF separators, truncates the boundary line keeping it
   assert.deepEqual(session.context("context-1")?.blocks[0]?.content, lines({
     ...bullet, spans: [{ text: "- item " }, { text: "bo", style: { bold: true } }, { text: "!" }],
   }));
+});
+
+test("ReplaceSuffix at the start of a fill line leaves an ordinary empty line that the replacement may continue", () => {
+  const head: LinesTextLine = { spans: [{ text: "ab" }] };
+  // "ab\n" is 3 scalars, so retain 3 puts the boundary at the start of the fill line.
+  const session = openSession();
+  session.handle(append("1", "b", lines(head, rule)));
+  assert.deepEqual(session.handle(replaceSuffix("2", "b", "1", 3, [])), []);
+  const emptied = session.context("context-1")?.blocks[0]?.content;
+  assert.deepEqual(emptied, lines(head, { spans: [] }));
+  assert.equal(emptied?.type === "text/lines" ? invalidLinesReason(emptied.data) : "not lines", undefined, "the stored lines stay valid");
+  assert.equal(contentText(emptied!), "ab\n", "the retained prefix is unchanged");
+
+  const continued = openSession();
+  continued.handle(append("1", "b", lines(head, rule)));
+  assert.deepEqual(continued.handle(replaceSuffix("2", "b", "1", 3, [{ spans: [{ text: "x" }] }])), []);
+  assert.deepEqual(continued.context("context-1")?.blocks[0]?.content, lines(head, { spans: [{ text: "x" }] }));
 });
 
 test("ReplaceSuffix rejects attributes on the continuing line and keeps the boundary rules", () => {
