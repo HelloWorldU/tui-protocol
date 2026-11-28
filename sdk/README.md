@@ -13,7 +13,8 @@ may change.
 - `test/client.test.ts` checks client behavior and interoperability with the
   [terminal protocol module](../terminal/README.md).
 - `test/styled-content.test.ts` checks styled content encoding and
-  negotiation gating; `test/ansi.test.ts` checks the ANSI conversion, and
+  negotiation gating, and `test/lines-content.test.ts` does the same for
+  `text/lines`; `test/ansi.test.ts` checks the ANSI conversion, and
   `test/ansi-recorded.test.ts` runs it over recorded real Pi terminal output.
 
 The SDK imports the [shared protocol implementation](../protocol/README.md)
@@ -209,11 +210,11 @@ Run `pnpm typecheck` and `pnpm test` from the root. The SDK tests cover the list
 positive/negative negotiation cases, response correlation, all five Operations
 against the existing endpoint with byte-split responses, explicit base IDs,
 local validation, close errors/timeouts, input diagnostics, and disposal/write
-failure, plus the styled content encoding, negotiation gating, and the ANSI
-conversion behavior above. The real PTY consumer is verified separately
-through its guided browser check.
+failure, plus the styled and lines content encoding, negotiation gating, and
+the ANSI conversion behavior above. The real PTY consumer is verified
+separately through its guided browser check.
 
-The client exposes baseline `text/plain` and negotiated `text/styled`. Further
-optional content types, same-ID control-request recovery, and general
-transport/backpressure handling remain future work, along with a
-supported-runtime matrix and stable package exports.
+The client exposes baseline `text/plain` and negotiated `text/styled` and
+`text/lines`. Further optional content types, same-ID control-request
+recovery, and general transport/backpressure handling remain future work,
+along with a supported-runtime matrix and stable package exports.

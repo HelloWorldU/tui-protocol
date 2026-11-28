@@ -48,8 +48,9 @@ leaves the Block's content and lifecycle unchanged; correlation and ID non-reuse
 follow the [logical wire model](wire-format.md#6-error-reporting-and-recovery).
 
 The initial JSON mapping represents the type as a non-empty string and defines
-`text/plain` as the baseline identifier. Naming, registration, and schemas for
-optional types remain open design questions.
+`text/plain` as the baseline identifier. Each defined optional type specifies
+its own data schema; naming and registration of optional types remain open
+design questions.
 
 ## 4. Complete Replacement Across Types
 
@@ -63,9 +64,10 @@ Block's previous content unchanged.
 
 ## 5. Incremental Text Operations
 
-The initial Extend and ReplaceSuffix Operations apply only to `text/plain`.
-Optional content representations continue to use complete snapshots unless
-their own future definitions explicitly add incremental editing semantics.
+Extend and ReplaceSuffix are defined for `text/plain`. An optional content
+representation uses complete snapshots unless its own definition explicitly
+adds incremental editing semantics; [`text/styled`](styled-text.md) and
+[`text/lines`](lines-text.md) both do.
 
 A ReplaceSuffix position counts Unicode scalar values from the beginning of
 the current logical text. It is not a UTF-8 byte offset, UTF-16 code-unit

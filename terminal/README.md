@@ -49,7 +49,10 @@ not configured to accept. The experimental `text/lines` type from
 [RFC 0003](../docs/rfcs/0003-line-layout-attributes.md) is configured the
 same way; the Session then enforces its line rules and line-aware Extend and
 ReplaceSuffix (`test/lines-content.test.ts`). Listing it asserts the host
-also lays lines out at every width, which the current xterm host does not.
+also lays lines out at every width. The
+[private-core xterm host](../prototypes/integration/xterm-protocol-endpoint/README.md#textlines-content-experimental)
+does so when configured; the [terminal host example](../examples/terminal-host/README.md)
+does not list it.
 
 For a protocol-only stream, call `push(bytes)` and return
 each `responseFrames` entry to the application; handle `diagnostics` locally.

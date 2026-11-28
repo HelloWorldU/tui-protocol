@@ -96,8 +96,10 @@ lifecycle bugs.
 positive Capability result for the selected protocol version and connection.
 It includes unknown and known-but-unnegotiated optional types. It also applies
 when an incremental content Operation targets a representation for which that
-Operation is not defined; the initial Extend and ReplaceSuffix semantics
-therefore reject a non-`text/plain` target with this code.
+Operation is not defined. Extend and ReplaceSuffix are defined for
+`text/plain` and for both optional types defined so far, `text/styled` and
+`text/lines`; on those Blocks, a fragment or replacement whose shape does not
+match the current content type is `invalid_content` instead.
 
 `invalid_content` means the type is supported and its data passes Message-
 schema validation but violates additional content-validity rules defined by

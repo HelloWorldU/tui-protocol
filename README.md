@@ -35,14 +35,16 @@ protocol.
 - [RFC 0002: Styled Text Content](docs/rfcs/0002-styled-text-content.md)
 - [RFC 0003: Line Layout Attributes](docs/rfcs/0003-line-layout-attributes.md)
 - [Prior art and project evidence](docs/prior-art.md)
-- [Pi stock-UI trial](prototypes/integration/pi-stock-ui/README.md), the latest integration evidence
+- [Pi stock-UI trial](prototypes/integration/pi-stock-ui/README.md), Pi's stock interactive UI with a protocol-owned transcript
+- [Tabby demo plugin](prototypes/integration/tabby-demo/README.md) and its [side-by-side walkthrough](prototypes/integration/tabby-demo/side-by-side.md), the latest integration evidence
 
 ## Current constraints
 
 Two constraints shape the project's near-term path:
 
-1. **Cold start.** Only the project's experimental terminal host speaks the
-   protocol. Broad adoption means multiple terminal emulators implementing
+1. **Cold start.** Only this project's own experimental receivers, a browser
+   terminal host and a Tabby plugin, speak the protocol. Broad adoption means
+   multiple terminal emulators implementing
    the receiver side, with the feature optional and gracefully degrading;
    the path there is a second, independent terminal-side implementation
    ([adoption path](docs/design/adoption-path.md)).

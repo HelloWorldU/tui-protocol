@@ -6,9 +6,10 @@ prototype without changing wire behavior. Its API remains experimental and
 unpublished; protocol design drafts remain in `docs/protocol/`.
 
 `@tui-protocol/protocol` is the private workspace entry point, backed by
-`src/index.ts`; `test/codec.test.ts` retains the
-existing codec checks. The implementation has no SDK, prototype, renderer, or
-PTY dependency. Consumers import it; there is no duplicate codec in the SDK.
+`src/index.ts`; `test/codec.test.ts` retains the existing codec checks and
+adds the `text/styled` ones, and `test/lines-codec.test.ts` covers
+`text/lines`. The implementation has no SDK, prototype, renderer, or PTY
+dependency. Consumers import it; there is no duplicate codec in the SDK.
 
 It implements the current drafts for:
 
@@ -59,8 +60,10 @@ It implements the current drafts for:
 - The exported TypeScript API is experimental, not a stable package contract.
 - Base64 uses the standard `btoa` and `atob` globals available in the declared
   Node.js runtime and tested browser; broader runtime portability is untested.
-- Only the baseline `text/plain` content schema is implemented because no
-  optional content type schema has been selected.
+- The codec implements the `text/plain`, [`text/styled`](../docs/protocol/styled-text.md),
+  and [`text/lines`](../docs/protocol/lines-text.md) content schemas. It checks
+  structure only; each type's content-validity rules are enforced by the
+  [terminal module](../terminal/README.md) as `invalid_content`.
 - Decoder error events are local diagnostics; they are not wire-level
   `protocol.error` Messages.
 - A reported invalid-Message identity is only a correlation hint for a higher

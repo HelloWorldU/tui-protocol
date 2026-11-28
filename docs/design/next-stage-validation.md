@@ -118,7 +118,7 @@ budgets but still omit the pressure fixtures' consumption credits/watchdog.
 
 Ordered by current priority, following the demo-first strategy in the
 [adoption path](adoption-path.md#the-realistic-ladder-ordered) (revised
-2026-10-26). State at 2026-10-27: `pnpm typecheck`, 471 Node tests, and the
+2026-10-26). State at 2026-11-28: `pnpm typecheck`, 477 Node tests, and the
 documentation check pass on `main`.
 
 1. **A runnable demo terminal.** First, research whether the receiver side

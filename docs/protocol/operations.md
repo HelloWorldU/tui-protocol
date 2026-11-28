@@ -179,10 +179,16 @@ is `block.extend`.
 
 ### 1. Target and Effect
 
-Extend targets an existing mutable `text/plain` Block, carries a non-empty
-text fragment, and identifies the exact content state on which that fragment
-depends. On success, the fragment is appended once at the logical end of the
-Block. No existing content is deleted, replaced, or reinterpreted.
+Extend targets an existing mutable Block, carries a non-empty fragment, and
+identifies the exact content state on which that fragment depends. On
+success, the fragment is appended once at the logical end of the Block. No
+existing content is deleted, replaced, or reinterpreted.
+
+This section defines Extend for `text/plain`, whose fragment is text. Optional
+content types use it only where their own definitions adopt it: [Styled
+Text Content](styled-text.md#3-incremental-editing) and [Line Layout Text
+Content](lines-text.md#5-incremental-editing) both do, with a span-list or
+line-list fragment.
 
 The completed result must be equivalent to concatenating the previous logical
 content and the supplied fragment. The terminal may choose its rendering
@@ -235,11 +241,14 @@ Message kind is `block.replace_suffix`.
 
 ### 1. Target and Effect
 
-ReplaceSuffix targets an existing mutable `text/plain` Block. It carries the
-shared content-state base, a retained-prefix count, and replacement text. Its
-result is the first `retain` Unicode scalar values of the current content
-followed by `replacement`. The position unit is defined by [Content
+ReplaceSuffix targets an existing mutable Block. It carries the shared
+content-state base, a retained-prefix count, and a replacement. For
+`text/plain`, the replacement is text, and the result is the first `retain`
+Unicode scalar values of the current content followed by `replacement`. The
+position unit is defined by [Content
 Representation](content-representation.md#5-incremental-text-operations).
+`text/styled` and `text/lines` adopt ReplaceSuffix with the same position
+unit over their logical text, as their own drafts define.
 
 `retain` must be a non-negative safe JSON integer and must be less than the
 current scalar-value length. ReplaceSuffix therefore removes at least one
@@ -280,10 +289,10 @@ inherited from the shared Operation semantics and Extend recovery model.
 
 ### 5. Deliberate Scope
 
-ReplaceSuffix does not address an arbitrary middle range, define positions for
-optional content types, or introduce a general patch language. Optional
-content types continue to use complete Update unless their own future
-definition explicitly adopts incremental editing.
+ReplaceSuffix does not address an arbitrary middle range or introduce a
+general patch language. An optional content type uses complete Update unless
+its own definition explicitly adopts incremental editing, as `text/styled`
+and `text/lines` do.
 
 ## Seal
 
