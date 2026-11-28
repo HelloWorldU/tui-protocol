@@ -429,6 +429,26 @@ test("ReplaceSuffix rejects negative, fractional, and unsafe retain values with 
   }
 });
 
+test("a well-formed unknown content type is reported as unsupported with its Operation identity, while an empty type is a schema violation", () => {
+  const unknown = captureMessageError(
+    '{"version":1,"kind":"block.update","operation_id":"u1","context_id":"ctx","body":{"block_id":"b","content":{"type":"text/x-unknown","data":{"any":"shape"}}}}',
+  );
+  assert.equal(unknown.code, "unsupported_content_type");
+  assert.deepEqual(unknown.identity, {
+    category: "operation",
+    kind: "block.update",
+    operation_id: "u1",
+    context_id: "ctx",
+    failure: "unsupported_content_type",
+  });
+
+  const empty = captureMessageError(
+    '{"version":1,"kind":"block.append","operation_id":"a1","context_id":"ctx","body":{"block_id":"b","lifecycle":"mutable","content":{"type":"","data":"x"}}}',
+  );
+  assert.equal(empty.code, "invalid_schema");
+  assert.equal(empty.identity?.category === "operation" ? empty.identity.failure : "not an operation", undefined);
+});
+
 test("styled text snapshots and span fragments round-trip through serialization", () => {
   const append: Message = {
     version: 1,
@@ -515,7 +535,6 @@ test("styled text snapshots and span fragments round-trip through serialization"
 
 test("styled content with structural violations is rejected with its valid Operation identity", () => {
   const cases = [
-    '{"type":"text/html","data":"x"}',
     '{"type":"text/styled","data":"x"}',
     '{"type":"text/styled","data":[{}]}',
     '{"type":"text/styled","data":[{"text":"x","extra":1}]}',

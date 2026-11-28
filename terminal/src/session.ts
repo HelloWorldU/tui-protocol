@@ -287,8 +287,14 @@ export class TerminalProtocolSession {
       }
       this.#reserveOperation(identity.operation_id);
       context.operationIds.add(identity.operation_id);
+      return invalidOperationError(identity, identity.failure ?? "invalid_message");
     }
-    return invalidOperationError(identity, "invalid_message");
+    // A structural failure precedes semantic evaluation; an unknown content
+    // type is semantic, so an unusable Context is reported first.
+    return invalidOperationError(
+      identity,
+      identity.failure === undefined ? "invalid_message" : "context_not_open",
+    );
   }
 
   #executeControl(request: ControlRequest): Message {
@@ -679,7 +685,7 @@ function invalidControlError(
 
 function invalidOperationError(
   identity: Extract<InvalidMessageIdentity, { readonly category: "operation" }>,
-  code: "invalid_message" | "operation_id_reused",
+  code: "invalid_message" | "operation_id_reused" | "unsupported_content_type" | "context_not_open",
 ): Message {
   return {
     version: 1,

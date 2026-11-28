@@ -236,6 +236,12 @@ export type InvalidMessageIdentity =
         | "block.seal";
       readonly operation_id: string;
       readonly context_id: string;
+      /**
+       * Set when the Message is otherwise structurally valid but declares a
+       * content type this codec does not define; the receiver reports
+       * unsupported_content_type instead of invalid_message.
+       */
+      readonly failure?: "unsupported_content_type";
     };
 
 const CONTROL_ERROR_CODES: readonly ControlErrorCode[] = [
@@ -253,7 +259,8 @@ const OPERATION_ERROR_CODES: readonly OperationErrorCode[] = ERROR_CODES.filter(
 export type MessageCodecErrorCode =
   | "invalid_utf8"
   | "invalid_json"
-  | "invalid_schema";
+  | "invalid_schema"
+  | "unsupported_content_type";
 
 export class MessageCodecError extends Error {
   readonly code: MessageCodecErrorCode;
@@ -322,6 +329,19 @@ export function deserializeMessage(bytes: Uint8Array): Message {
         error.code,
         error.message,
         identifyInvalidMessage(decoded),
+      );
+    }
+    if (
+      error instanceof MessageCodecError &&
+      error.code === "unsupported_content_type"
+    ) {
+      const identity = identifyInvalidMessage(decoded);
+      throw new MessageCodecError(
+        error.code,
+        error.message,
+        identity?.category === "operation"
+          ? { ...identity, failure: "unsupported_content_type" }
+          : identity,
       );
     }
     throw error;
@@ -566,7 +586,15 @@ function validateContentSnapshot(value: unknown, context: string): void {
     validateLineArray(snapshot.data, `${context}.data`, true);
     return;
   }
-  invalid(`${context}.type must be text/plain, text/styled, or text/lines in this codec.`);
+  if (type.length === 0) {
+    invalid(`${context}.type must not be empty.`);
+  }
+  // A well-formed but unknown type is a content-representation failure, not a
+  // schema violation: its data has no schema here to violate.
+  throw new MessageCodecError(
+    "unsupported_content_type",
+    `${context}.type ${JSON.stringify(type)} is not a content type this codec defines.`,
+  );
 }
 
 /** A non-string fragment is a line array when its first element has `spans`, else a span array. */

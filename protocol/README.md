@@ -35,6 +35,10 @@ It implements the current drafts for:
   request or Operation IDs are valid.
 - A tested `block.extend` with an empty fragment is rejected while retaining
   its valid correlation identity.
+- A tested Append or Update declaring a well-formed but unknown content type
+  is rejected with its Operation identity marked `unsupported_content_type`,
+  so the receiver reports that code rather than `invalid_message`; an empty
+  type remains a schema violation.
 - Tested negative, fractional, and unsafe `retain` values in
   `block.replace_suffix` are rejected while retaining valid correlation
   identity; an empty replacement remains valid.
